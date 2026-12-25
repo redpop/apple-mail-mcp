@@ -1,5 +1,6 @@
 import PostalMime, { type Email } from 'postal-mime'
 import { convert } from 'html-to-text'
+import { Parser } from 'htmlparser2'
 import { textParts, trimForScan, type TextPart } from './mimeTrim.js'
 import { quickHtmlText } from './quickHtml.js'
 
@@ -58,7 +59,33 @@ export function normalise(s: string): string {
     .trim()
 }
 
+/**
+ * Hoechste Verschachtelung, die html-to-text bekommt. Ab rund 2.000 Ebenen laeuft dort der Stack
+ * ueber (je nach Aufruftiefe), und davor waechst die Laufzeit quadratisch mit der Tiefe: 1 MB
+ * offener <div> blockierte den Server rund 15 Sekunden. 1.000 haelt Abstand zum Ueberlauf.
+ */
+export const MAX_HTML_DEPTH = 1000
+
+/**
+ * Wirft, sobald das HTML tiefer verschachtelt ist als MAX_HTML_DEPTH. Zaehlt mit dem Parser von
+ * html-to-text, damit nicht geschlossene <p>, <li> oder <td> nicht als Tiefe gelten und
+ * schliessende Tags ohne Gegenstueck sie nicht senken. Der Abbruch haelt den Aufwand linear.
+ */
+function assertHtmlDepth(html: string): void {
+  let depth = 0
+  const parser = new Parser({
+    onopentag() {
+      if (++depth > MAX_HTML_DEPTH) throw new RangeError('HTML nested too deeply')
+    },
+    onclosetag() {
+      depth--
+    },
+  })
+  parser.end(html)
+}
+
 export function htmlToText(html: string): string {
+  assertHtmlDepth(html)
   return convert(html, {
     wordwrap: false,
     selectors: [

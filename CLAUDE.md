@@ -97,7 +97,7 @@ Consequences:
 
 Tool `annotations` are functional: `readOnlyHint: true` lets hosts run the tools without a prompt per call. Behavioural guidance for the model belongs in the server `instructions` (`src/server.ts`), never in tool descriptions, where it reads as prompt injection.
 
-Runtime dependencies are limited to `@modelcontextprotocol/server`, `zod`, `postal-mime` and `html-to-text`. Add another only with a written reason in the PR.
+Runtime dependencies are limited to `@modelcontextprotocol/server`, `zod`, `postal-mime`, `html-to-text` and `htmlparser2` (html-to-text's own parser, for the depth check in `src/mime.ts`; keep it on the major html-to-text uses). Add another only with a written reason in the PR.
 
 ## Scope
 

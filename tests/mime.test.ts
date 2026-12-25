@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { BinTrieFlags, decodeHTMLStrict, determineBranch, htmlDecodeTree } from 'entities/lib/decode.js'
 import { expect, test } from 'vitest'
 import { fold } from '../src/fold.js'
-import { htmlToText, parseForScan, parseMessage, stripEmlxFrame, truncateText, type ParsedMessage } from '../src/mime.js'
+import { htmlToText, MAX_HTML_DEPTH, parseForScan, parseMessage, stripEmlxFrame, truncateText, type ParsedMessage } from '../src/mime.js'
 import { textParts } from '../src/mimeTrim.js'
 import { decodeEntities, quickHtmlText, termSurvivesUnknownEntities } from '../src/quickHtml.js'
 
@@ -279,4 +279,28 @@ test('parseForScan gives the parseMessage text for plain and, via full(), for ht
     if (full.format === 'plain') expect(scan.quick).toBe(full.text)
     expect(await scan.full()).toBe(full.text)
   }
+})
+
+test('html nested up to the limit is converted, deeper html is rejected', () => {
+  const nested = (n: number) => `${'<div>'.repeat(n)}x${'</div>'.repeat(n)}`
+  expect(htmlToText(nested(MAX_HTML_DEPTH))).toBe('x')
+  expect(() => htmlToText(nested(MAX_HTML_DEPTH + 1))).toThrow('HTML nested too deeply')
+})
+
+test('unclosed and void tags do not count as depth', () => {
+  const n = MAX_HTML_DEPTH + 1
+  for (const html of ['<p>x', '<br>x', '<img src="a.png">x']) expect(htmlToText(html.repeat(n)).replace(/\s/g, ''), html).toBe('x'.repeat(n))
+  expect(htmlToText(`<ul>${'<li>x'.repeat(n)}</ul>`).match(/x/g)).toHaveLength(n)
+})
+
+test('stray closing tags do not hide the depth', () => {
+  expect(() => htmlToText('<div></x>'.repeat(MAX_HTML_DEPTH + 1))).toThrow('HTML nested too deeply')
+})
+
+// Ohne die Grenze: rund 15 s fuer 1 MB (quadratisch), der Server antwortet so lange nicht.
+test('a megabyte of open tags fails fast instead of blocking', async () => {
+  const mail = `From: anna@example.com\r\nContent-Type: text/html\r\n\r\n${'<div>'.repeat(200_000)}x`
+  const start = performance.now()
+  expect(await parseMessage(Buffer.from(mail))).toEqual({ ok: false })
+  expect(performance.now() - start).toBeLessThan(2000)
 })
