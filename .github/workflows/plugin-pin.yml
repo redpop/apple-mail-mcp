@@ -19,8 +19,8 @@ permissions:
 
 jobs:
   pin:
-    # macOS wie ci.yml: npm ci lehnt die Pakete wegen "os": ["darwin"] auf Linux ab (EBADPLATFORM).
-    runs-on: macos-15
+    # Bewusst nicht macOS: GitHub teilt dort zeitweise keinen Runner zu, und der Pin braucht keinen Mac.
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
@@ -75,7 +75,8 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/plugin-pin.mjs apply "$VERSION" --package "$PACKAGE"
-          npm ci
+          # --force: ohne das lehnt npm ci die Pakete wegen "os": ["darwin"] auf Linux ab (EBADPLATFORM).
+          npm ci --force
           # PRs mit GITHUB_TOKEN loesen ci.yml nicht aus; die Plugin-Pruefungen laufen deshalb hier.
           npx vitest run tests/plugin.test.ts
 
