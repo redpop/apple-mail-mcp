@@ -468,8 +468,10 @@ about 1.6 % of distinct mails had no local file at all.
 
 The helper returns raw bytes with a size limit. Node removes the length frame (first line is the
 byte length of the message, the rest is a property list that is dropped), parses with
-`postal-mime`, prefers `text/plain`, and converts HTML with `html-to-text` otherwise. Failure to
-parse is reported as `parse_failed`, never as an empty body.
+`postal-mime`, prefers `text/plain`, and converts HTML with `html-to-text` otherwise. HTML nested
+deeper than 1,000 elements counts as unparseable: `html-to-text` overflows the stack at roughly
+twice that depth, after a time that grows with the square of the depth. Failure to parse is
+reported as `parse_failed`, never as an empty body.
 
 ### Body scan budget
 

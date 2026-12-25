@@ -27,9 +27,9 @@ What the server does to limit damage:
   caller, derives `.emlx` paths itself and checks with `realpath` that they stay under
   `~/Library/Mail`. It never parses mail content; untrusted MIME is parsed in Node, which holds
   no special permission.
-- **Hard limits** on result count, body length and body-search effort.
+- **Hard limits** on result count, body length, HTML nesting depth and body-search effort.
 - **Minimal dependencies:** `@modelcontextprotocol/server`, `zod`, `postal-mime`,
-  `html-to-text`.
+  `html-to-text`, `htmlparser2` (the parser `html-to-text` uses).
 
 Besides mail, the helper reads one other protected file: from
 `~/Library/Accounts/Accounts4.sqlite` it takes the account name and user name of accounts that
